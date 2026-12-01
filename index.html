@@ -3,6 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>Christmas Lights in New England</title>
+<meta name="description" content="Find home light displays and light shows near you, with hours, radio stations and directions.">
+<!-- Link preview (Facebook and messages). These need the full web address: update it if the site moves. -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://newenglandchristmaslights.pages.dev/">
+<meta property="og:title" content="Christmas Lights in New England">
+<meta property="og:description" content="Find home light displays and light shows near you, with hours, radio stations and directions.">
+<meta property="og:image" content="https://newenglandchristmaslights.pages.dev/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.19.0/mapbox-gl.css" rel="stylesheet">
@@ -53,7 +63,6 @@ html,body{height:100%;font-family:'Nunito',sans-serif;background:var(--cream);co
 .ih .badge{margin-top:5px;font-size:14px;font-weight:600;color:rgba(255,255,255,.88)}
 .ih .tchip{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:4px 11px;border-radius:20px;background:rgba(255,255,255,.16);font-size:12px;font-weight:800;letter-spacing:.04em}
 .ih .tchip i{width:11px;height:11px;border-radius:50%;border:1.5px solid #fff}
-.ih .stale{margin-top:10px;font-size:12.5px;font-weight:700;color:#ffe3a3}
 #info-x{position:absolute;top:10px;right:10px;width:32px;height:32px;border:none;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:15px;cursor:pointer}
 #info-x:hover{background:rgba(255,255,255,.3)}
 .ib{padding:22px}
@@ -188,7 +197,7 @@ html,body{height:100%;font-family:'Nunito',sans-serif;background:var(--cream);co
      rel="noopener"
      style="display:inline-block;text-decoration:none;">
     <img
-      src="https://geosphereconsulting.com/Images/260318%20GEOSPHERE%20CONSULTING_Transparent.png"
+      src="GeosphereLogo.png"
       alt="Geosphere Consulting"
       style="display:block;width:190px;max-width:75%;height:auto;margin:0 auto;">
   </a>
@@ -218,7 +227,9 @@ const SRC = 'xl-lights', PTS = 'xl-points', GLOW = 'xl-glow', SEL = 'xl-selected
 const NE_BOUNDS = [[-73.8, 41.0], [-66.8, 47.5]];
 const NEAR_MILES = 10;                                       // "displays near this address" radius
 const isMobile = () => window.innerWidth <= 768;
-const SEASON = (d => d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1)(new Date());   // light season: Dec 2026 and Jan 2027 are both 2026
+/* Only current displays are mapped, listed and searched. Update these two lines each season. */
+const ACTIVE_YEARS = ['2025', '2026'];   // last reported active in one of these years, or
+const LIVE_YEAR = '2026';                // live date in this year; and not cancelled, moved or taking the year off
 
 /* Type of Display: four standard values. The map expression below also folds older, messier values into these. */
 const TYPES = [
@@ -294,7 +305,18 @@ function typeExpr() {
   return ['case', any('animated', 'musical', 'projection', 'neal'), 'Animated', any('commercial'), 'Commercial',
           any('flat', 'inflatable', 'various', 'blow', 'laser', 'walk', 'static'), 'Static', 'Unknown'];
 }
-const typeFilter = () => ['in', typeExpr(), ['literal', [...active]]];
+/* The same test twice: as a map filter, and for the search and "near this address" lists. Dates are M/D/YYYY text;
+   a Live Date can instead say CANCELLED, OFF YEAR, YEAR OFF or MOVED. */
+const OFF_WORDS = ['cancel', 'off', 'moved'];
+function currentExpr() {
+  const txt = names => ['downcase', ['to-string', ['coalesce', ...names.map(n => ['get', n]), '']]], last = txt(KEYS.last), live = txt(KEYS.live);
+  return ['all', ['any', ...ACTIVE_YEARS.map(y => ['in', y, last]), ['in', LIVE_YEAR, live]], ...OFF_WORDS.map(w => ['!', ['in', w, live]])];
+}
+function isCurrent(p) {
+  const last = String(prop(p, KEYS.last) || ''), live = String(prop(p, KEYS.live) || '').toLowerCase();
+  return (ACTIVE_YEARS.some(y => last.includes(y)) || live.includes(LIVE_YEAR)) && !OFF_WORDS.some(w => live.includes(w));
+}
+const typeFilter = () => ['all', currentExpr(), ['in', typeExpr(), ['literal', [...active]]]];
 
 function addLayers() {
   if (!map.getSource(SRC)) map.addSource(SRC, { type: 'vector', url: 'mapbox://' + TILESET });
@@ -356,6 +378,7 @@ let idleT = null;
 function collect() {
   if (!map.getLayer(PTS)) return;
   map.querySourceFeatures(SRC, { sourceLayer: SRC_LAYER }).forEach(f => {
+    if (!isCurrent(f.properties)) return;
     const p = f.properties, key = [prop(p, KEYS.addr), prop(p, KEYS.city), prop(p, KEYS.title)].join('|');
     if (!placeIndex.has(key)) placeIndex.set(key, { props: p, coords: f.geometry.coordinates });
   });
@@ -392,8 +415,6 @@ function showInfo(p, c) {
   const neal = ['true', 'yes', '1'].includes(String(g('neal')).toLowerCase()) ? '<span class="chip ok">Yes</span>' : null;
   const place = [city, state].filter(Boolean).join(', ');
   const lat = g('lat') ?? c[1], lng = g('lng') ?? c[0];
-  const seen = (String(g('last') || '').match(/\b(?:19|20)\d{2}\b/) || [])[0];   // year it was last reported active
-  const stale = seen && +seen < SEASON - 1 ? `<div class="stale">Last reported active in ${seen}: check before you go</div>` : '';
 
   let web = g('web');
   if (web) web = String(web).trim(), web = /^https?:\/\//i.test(web) ? web : 'https://' + web;
@@ -406,7 +427,7 @@ function showInfo(p, c) {
     <div class="ih"><button id="info-x" aria-label="Close">✕</button>
       <h2>${esc(title || addr || 'Light display')}</h2>
       ${sub ? `<div class="badge">${esc(sub)}</div>` : ''}
-      <div class="tchip"><i style="background:${T.color}"></i>${esc(T.label)}</div>${stale}</div>
+      <div class="tchip"><i style="background:${T.color}"></i>${esc(T.label)}</div></div>
     <div class="ib">
       ${links ? `<div class="sec">${links}</div>` : ''}
       ${sec('Display Details', fld('Live Date', live, true) + fld('Hours', g('hours') && esc(g('hours'))) + fld('Radio Station', g('radio') && esc(g('radio'))) + fld('NEAL Registered', neal))}
