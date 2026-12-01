@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Christmas Lights in New England</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.19.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.19.0/mapbox-gl.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--red:#9e1b2b;--red-lt:#b82a3b;--green:#165b33;--gold:#f2b134;--cream:#fbf7f0;--warm:#f5ede0;--border:#e8dcc9;--text:#2a1a14;--muted:#7a6a5f;--white:#fff;--shadow:0 4px 20px rgba(0,0,0,.14);--hh:68px;--iw:380px}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+button,input{font-family:inherit}
+html,body{height:100%;font-family:'Nunito',sans-serif;background:var(--cream);color:var(--text)}
+.mapboxgl-ctrl,.mapboxgl-popup{font-family:'Nunito',sans-serif}
+#header{position:absolute;top:0;left:0;right:0;height:var(--hh);background:var(--red);border-bottom:3px solid var(--gold);display:flex;align-items:center;justify-content:center;padding:0 20px;z-index:20;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+#logo{position:absolute;left:20px;font-size:32px;line-height:1}
+#htitle{display:flex;flex-direction:column;align-items:center;pointer-events:none}
+#htitle .main{font-size:19px;font-weight:800;color:var(--white);letter-spacing:.03em}
+#htitle .sub{font-size:11px;color:#ffe3a3;letter-spacing:.12em;text-transform:uppercase;margin-top:2px}
+#info-button{position:absolute;right:20px;width:32px;height:32px;background:rgba(255,255,255,.15);border:1.5px solid rgba(255,255,255,.45);border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff}
+#info-button:hover{background:rgba(255,255,255,.28)}
+#map{position:absolute;top:var(--hh);bottom:0;left:0;right:var(--iw)}
+#search-panel{position:absolute;top:calc(var(--hh) + 20px);left:20px;width:300px;background:var(--white);border-radius:10px;box-shadow:var(--shadow);z-index:15;overflow:hidden}
+#search-input{width:100%;padding:10px 34px 10px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px;outline:none}
+#search-input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(22,91,51,.18)}
+#search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;border:none;border-radius:50%;background:var(--warm);color:var(--muted);font-size:11px;cursor:pointer;display:none;padding:0}
+#suggestions{max-height:40vh;overflow-y:auto;padding:8px;display:none}
+.sg{padding:10px 12px;cursor:pointer;border-radius:6px;margin-bottom:4px;font-size:13px}
+.sg.active,.sg:hover{background:var(--warm)}
+.sg-t{display:block;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--red);margin-bottom:3px}
+.sg-l{font-weight:700;color:var(--green)}
+.sg-d{font-size:11px;color:var(--muted);margin-top:2px}
+.sg-none{padding:10px 12px;font-size:13px;color:var(--muted)}
+#legend-button{position:absolute;top:calc(var(--hh) + 20px);right:calc(var(--iw) + 20px);width:40px;height:40px;background:var(--white);border:none;border-radius:8px;box-shadow:var(--shadow);cursor:pointer;z-index:16;display:flex;align-items:center;justify-content:center;color:var(--red)}
+#legend-button.open{box-shadow:0 0 0 2px var(--red),var(--shadow)}
+#legend-panel{position:absolute;top:calc(var(--hh) + 68px);right:calc(var(--iw) + 20px);width:250px;max-width:calc(100% - 28px);background:var(--white);border-radius:10px;box-shadow:var(--shadow);font-size:13px;z-index:16;display:none}
+#legend-panel.open{display:block}
+.panel-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border);font-weight:800;font-size:14px;color:var(--red)}
+#legend-close{display:grid;place-items:center;width:44px;height:44px;margin:-12px -14px -12px 0;background:none;border:none;border-radius:0 10px 0 0;font-size:16px;cursor:pointer;color:var(--muted)}
+#legend-close:hover{background:var(--warm)}
+#legend-list{padding:8px 14px 12px}
+#legend-list label{display:flex;align-items:center;gap:10px;padding:6px 0;cursor:pointer}
+.dot{width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.3);flex-shrink:0}
+.legend-err{padding:8px 14px 12px;color:var(--red);font-size:12px}
+#info{position:absolute;top:var(--hh);right:0;bottom:0;width:var(--iw);background:var(--white);box-shadow:-4px 0 24px rgba(0,0,0,.08);overflow-y:auto;z-index:10}
+.dm{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:40px 32px;text-align:center;color:var(--muted)}
+.dm .big{font-size:46px;margin-bottom:14px}
+.dm p{font-size:14px;line-height:1.7}
+.ih{background:var(--green);color:#fff;padding:23px 52px 20px 22px;margin-top:-1px;position:relative;border-bottom:4px solid var(--gold)}   /* tucked 1px under the panel's top edge, so no white sliver shows above the green on iPhones */
+.ih h2{font-size:20px;font-weight:800;line-height:1.3;overflow-wrap:break-word}
+.ih .badge{margin-top:5px;font-size:14px;font-weight:600;color:rgba(255,255,255,.88)}
+.ih .tchip{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:4px 11px;border-radius:20px;background:rgba(255,255,255,.16);font-size:12px;font-weight:800;letter-spacing:.04em}
+.ih .tchip i{width:11px;height:11px;border-radius:50%;border:1.5px solid #fff}
+.ih .stale{margin-top:10px;font-size:12.5px;font-weight:700;color:#ffe3a3}
+#info-x{position:absolute;top:10px;right:10px;width:32px;height:32px;border:none;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:15px;cursor:pointer}
+#info-x:hover{background:rgba(255,255,255,.3)}
+.ib{padding:22px}
+.sec{margin-bottom:26px}.sec:last-child{margin-bottom:0}
+.st{font-size:15px;font-weight:800;color:var(--red);padding-bottom:10px;margin-bottom:16px;border-bottom:2px solid var(--border)}
+.f{margin-bottom:15px;padding-bottom:15px;border-bottom:1px solid var(--border)}
+.f:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.lb{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);margin-bottom:5px}
+.v{font-size:14px;line-height:1.55;word-break:break-word}
+.v a{color:var(--green);font-weight:700}
+.f.hl{background:rgba(22,91,51,.08);border:none;border-radius:8px;padding:14px 16px}
+.f.hl .v{font-size:16px;font-weight:800;color:var(--green)}
+.chip{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:800;background:var(--warm);color:var(--text)}
+.chip.bad{background:var(--red);color:#fff}
+.chip.ok{background:var(--green);color:#fff}
+.btn-link{display:inline-block;margin:0 8px 8px 0;color:var(--green);font-size:14px;font-weight:700;text-decoration:none;padding:9px 14px;border:1px solid var(--border);border-radius:7px}
+.btn-link:hover{background:var(--warm)}
+.btn-go{display:block;margin-bottom:10px;padding:13px 14px;border-radius:8px;background:var(--red);color:#fff;font-size:15px;font-weight:800;text-align:center;text-decoration:none}
+.btn-go:hover{background:var(--red-lt)}
+.near{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--border);cursor:pointer}
+.near:hover{background:var(--warm)}
+.near-n{font-size:14px;font-weight:700;color:var(--green)}
+.near-s{font-size:12px;color:var(--muted);margin-top:2px}
+.near-d{font-size:12px;font-weight:800;color:var(--red);white-space:nowrap}
+.mapboxgl-ctrl-bottom-right{bottom:20px!important;right:20px!important}
+.mapboxgl-ctrl-group{border-radius:8px!important;overflow:hidden;box-shadow:var(--shadow)!important}
+.mapboxgl-ctrl-group button{width:36px!important;height:36px!important}
+.overlay{position:fixed;inset:0;background:rgba(60,10,16,.68);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}
+#info-modal{display:none;z-index:150}#info-modal.visible{display:flex}
+#modal-box{background:#fff;padding:32px 36px;border-radius:16px;box-shadow:var(--shadow);max-width:500px;width:calc(100% - 40px);max-height:80vh;overflow-y:auto;border-top:6px solid var(--red)}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.mh h2{font-size:24px;color:var(--red)}
+#closeInfo{background:none;border:none;font-size:24px;cursor:pointer;color:var(--text)}
+#modal-box h3{font-size:15px;font-weight:700;color:var(--green);margin:20px 0 10px}
+#modal-box p,#modal-box ul{font-size:14px;line-height:1.7;margin-bottom:12px}
+#modal-box ul{padding-left:20px}#modal-box li{margin-bottom:8px}
+.disclaimer{background:#fdf3e1;border-left:4px solid var(--gold);padding:12px;margin:20px 0;font-size:13px}
+.btn{width:100%;padding:12px;background:var(--red);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--red-lt)}
+#info-modal-close{margin-top:24px}
+#splash-overlay{z-index:100;transition:opacity .3s}
+#splash{background:#fff;padding:36px;border-radius:18px;box-shadow:var(--shadow);text-align:center;max-width:420px;width:calc(100% - 40px);border-top:6px solid var(--red)}
+#splash .tree{font-size:52px;line-height:1;margin-bottom:12px}
+#splash h1{font-size:26px;color:var(--red);line-height:1.2}
+#splash p{font-size:14px;color:var(--muted);line-height:1.7;margin:18px 0 22px}
+#loading-overlay{position:fixed;inset:0;background:var(--red);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200;transition:opacity .4s}
+#loading-overlay.hidden{opacity:0;pointer-events:none}
+.loader-logo{font-size:56px;margin-bottom:24px}
+.spinner{width:34px;height:34px;border:3px solid rgba(255,255,255,.2);border-top-color:var(--gold);border-radius:50%;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-text{font-size:12px;color:rgba(255,255,255,.75);margin-top:16px;letter-spacing:.1em;text-transform:uppercase}
+@media(max-width:768px){
+:root{--hh:56px;--iw:0px}
+#header{padding:0 14px;justify-content:flex-start;gap:10px}
+#logo{position:static;font-size:26px}
+#htitle{align-items:flex-start;flex:1;min-width:0}
+#htitle .main{font-size:15px;line-height:1.15}#htitle .sub{display:none}
+#info-button{position:static;width:28px;height:28px;flex-shrink:0}
+#map{right:0}
+#search-panel{top:calc(var(--hh) + 14px);left:14px;width:calc(100% - 28px)}
+#search-input{font-size:16px}
+#legend-button{top:calc(var(--hh) + 76px);right:14px}
+#legend-panel{top:calc(var(--hh) + 124px);right:14px}
+.mapboxgl-ctrl-bottom-right{right:14px!important}
+#info{position:fixed;top:auto;left:0;right:0;bottom:0;width:100%;height:0;border-radius:18px 18px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.2);overflow:hidden;transition:height .32s cubic-bezier(.4,0,.2,1);z-index:15}
+#info.active{height:62dvh;max-height:calc(100dvh - var(--hh) - 16px);overflow-y:auto;overscroll-behavior:none;padding-bottom:env(safe-area-inset-bottom)}
+#modal-box{padding:28px 24px}.mh h2{font-size:20px}
+}
+</style>
+</head>
+<body>
+
+<div id="loading-overlay"><div class="loader-logo">🎄</div><div class="spinner"></div><div class="loader-text">Loading map…</div></div>
+
+<div id="header">
+  <div id="logo">🎄</div>
+  <div id="htitle"><div class="main">Christmas Lights in New England</div><div class="sub">Home displays &amp; light shows · 2026</div></div>
+  <button id="info-button" title="Information" aria-label="Information">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+  </button>
+</div>
+
+<div id="map"></div>
+
+<div id="search-panel">
+  <div style="position:relative"><input id="search-input" type="text" placeholder="Search any address, town or display name" autocomplete="off"><button id="search-clear" type="button" aria-label="Clear search">✕</button></div>
+  <div id="suggestions"></div>
+</div>
+
+<button id="legend-button" type="button" title="Legend" aria-label="Legend" aria-expanded="false">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="6" r="1.6" fill="currentColor"/><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="5" cy="18" r="1.6" fill="currentColor"/><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/></svg>
+</button>
+<div id="legend-panel">
+  <div class="panel-head"><span>Type of Display</span><button id="legend-close" type="button" aria-label="Close legend">✕</button></div>
+  <div id="legend-list"></div>
+</div>
+
+<div id="info"><div class="dm"><div class="big">🎅</div><p>Click a light display on the map to view details.</p></div></div>
+
+<div id="info-modal" class="overlay">
+  <div id="modal-box">
+    <div class="mh"><h2>About This Map</h2><button id="closeInfo" aria-label="Close">✕</button></div>
+    <h3>Overview</h3>
+    <p>Christmas Lights in New England maps neighborhood light displays, animated shows, and commercial or walk-through light events across the region. Locations come from community reports and the NEAL map (nelights.org).</p>
+    <h3>How to Use</h3>
+    <ul>
+      <li><strong>Click a point:</strong> see the display's hours, radio station, notes and links</li>
+      <li><strong>Search:</strong> type any street address or town to see the displays near it, or type a display name</li>
+      <li><strong>Legend:</strong> check or uncheck a type to show or hide it</li>
+      <li><strong>Zoom / Pan:</strong> use +/− or the scroll wheel; click and drag to move</li>
+      <li><strong>Reset:</strong> click the home icon to see all of New England</li>
+    </ul>
+    <div class="disclaimer"><strong>Please note</strong><br>Displays change from year to year and hours may be out of date, so check the website or Facebook page before you go. Many displays are at private homes: please stay on public roads and sidewalks, keep noise down, and don't park on lawns or block driveways.</div>
+    <div style="text-align:center;margin:22px 0 4px;">
+  <div style="margin:22px 0;text-align:center;">
+  <div style="font-size:13px;font-weight:800;color:var(--red);margin-bottom:6px;">
+    Community Data Source
+  </div>
+  <div style="font-size:13px;color:var(--muted);line-height:1.6;">
+    Location information was compiled by the
+    <a href="https://www.facebook.com/groups/629601183885485/"
+       target="_blank"
+       rel="noopener"
+       style="color:var(--green);font-weight:800;text-decoration:none;">
+      Christmas Lights in Southern New Hampshire Facebook Group
+    </a>.
+    Thank you to the group members for sharing their displays!
+  </div>
+</div>
+  <a href="https://geosphereconsulting.com/"
+     target="_blank"
+     rel="noopener"
+     style="display:inline-block;text-decoration:none;">
+    <img
+      src="https://geosphereconsulting.com/Images/260318%20GEOSPHERE%20CONSULTING_Transparent.png"
+      alt="Geosphere Consulting"
+      style="display:block;width:190px;max-width:75%;height:auto;margin:0 auto;">
+  </a>
+  <div style="font-size:11px;color:var(--muted);margin-top:6px;">
+    Interactive mapping by Geosphere Consulting
+  </div>
+</div>
+    <button id="info-modal-close" class="btn">Close</button>
+  </div>
+</div>
+
+<div id="splash-overlay" class="overlay">
+  <div id="splash">
+    <div class="tree">🎄</div>
+    <h1>Christmas Lights in New England</h1>
+    <p>Find neighborhood light shows, animated displays and drive-through or walk-through events near you.</p>
+    <button id="splash-enter" class="btn">Explore the Map</button>
+  </div>
+</div>
+
+<script>
+mapboxgl.accessToken = 'pk.eyJ1IjoidG5ldGhlcmNvdHQtZ3NjIiwiYSI6ImNtbHNpcTI1MjA2cnMzZm9qYTU4bWhtcHUifQ.pLRuALda2FaVaqcFpdxUfA';
+const STYLE = 'mapbox://styles/tnethercott-gsc/cmx3r1n5701cn01s87job8kjq';
+const TILESET = 'tnethercott-gsc.5p6uaxf5qj58';
+let SRC_LAYER = 'zii6vihbuio7arizmg7z';
+const SRC = 'xl-lights', PTS = 'xl-points', GLOW = 'xl-glow', SEL = 'xl-selected';
+const NE_BOUNDS = [[-73.8, 41.0], [-66.8, 47.5]];
+const NEAR_MILES = 10;                                       // "displays near this address" radius
+const isMobile = () => window.innerWidth <= 768;
+const SEASON = (d => d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1)(new Date());   // light season: Dec 2026 and Jan 2027 are both 2026
+
+/* Type of Display: four standard values. The map expression below also folds older, messier values into these. */
+const TYPES = [
+  { id: 'Animated',   label: 'Animated / Musical',     color: '#d62839' },
+  { id: 'Static',     label: 'Static / Flat',          color: '#2e8b57' },
+  { id: 'Commercial', label: 'Commercial / Walk-Thru', color: '#f2b134' },
+  { id: 'Unknown',    label: 'Unknown',                color: '#a7b0b8' }
+];
+const active = new Set(TYPES.map(t => t.id));
+function classify(raw) {
+  const s = String(raw || '').toLowerCase(), has = (...w) => w.some(x => s.includes(x));
+  if (has('animated', 'musical', 'projection', 'neal')) return 'Animated';
+  if (has('commercial')) return 'Commercial';
+  if (has('flat', 'inflatable', 'various', 'blow', 'laser', 'walk', 'static')) return 'Static';
+  return 'Unknown';
+}
+
+/* Geojson field names (case-insensitive, first match wins) */
+const KEYS = {
+  type: ['Type of Display', 'Type_of_Display', 'Type'], live: ['Live Date', 'Live_Date'], state: ['State'],
+  city: ['City/Town', 'City_Town', 'City'], addr: ['St Address', 'St_Address', 'Address'],
+  radio: ['Radio Station', 'Radio_Station'], title: ['Title'], notes: ['Notes / Charity', 'Notes_Charity', 'Notes'],
+  neal: ['NEAL Registered', 'NEAL_Registered'], hours: ['Hours'], web: ['Web Link', 'Web_Link'],
+  gmaps: ['Google Maps Address', 'Google_Maps_Address'], last: ['Last Reported Active', 'Last_Reported_Active'],
+  first: ['First Reported Date', 'First_Reported_Date'], lat: ['LatitudeY', 'Latitude'], lng: ['LongitudeX', 'Longitude']
+};
+const keyOf = (p, names) => { const m = {}; for (const k in p) m[k.toLowerCase()] = k; for (const n of names) if (m[n.toLowerCase()]) return m[n.toLowerCase()]; return null; };
+const prop = (p, names) => { const k = keyOf(p, names); const v = k ? p[k] : null; return (v === null || v === undefined || v === '' || v === 'null') ? null : v; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isDate = s => /^\d{1,2}\/\d{1,2}\/\d{4}$|^\d{4}-\d{2}-\d{2}/.test(String(s).trim());
+function fmtDate(s) {
+  const t = String(s).trim(), m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/) || t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return esc(s);
+  const d = t.includes('/') ? new Date(+m[3], +m[1] - 1, +m[2]) : new Date(+m[1], +m[2] - 1, +m[3]);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function linkify(text) {
+  return esc(text).replace(/https?:\/\/[^\s<]+/g, u => {
+    const tail = (u.match(/[.,;:)!?]+$/) || [''])[0], url = u.slice(0, u.length - tail.length);
+    return `<a href="${url}" target="_blank" rel="noopener">${url}</a>${tail}`;
+  });
+}
+function miles(a, b) {   // straight-line distance between two [lng, lat] points
+  const r = Math.PI / 180, dLat = (b[1] - a[1]) * r, dLng = (b[0] - a[0]) * r;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * 3958.8 * Math.asin(Math.sqrt(x));
+}
+
+/* ============ MAP ============ */
+let typeKey = KEYS.type[0];
+const map = new mapboxgl.Map({ container: 'map', style: STYLE, fadeDuration: 0, bounds: NE_BOUNDS, fitBoundsOptions: { padding: 30 } });
+map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right');
+map.addControl(new mapboxgl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, fitBoundsOptions: { maxZoom: 11 } }), 'bottom-right');   // "near me": shows where you are, with the displays around you
+class HomeControl {
+  onAdd() {
+    this._c = document.createElement('div'); this._c.className = 'mapboxgl-ctrl mapboxgl-ctrl-group';
+    const b = document.createElement('button'); b.title = 'Reset view';
+    b.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M2 11.5L12 3l10 8.5-1.5 1.8L19 11.5V20h-5v-5H10v5H5v-8.5l-1.5 1.8z"/></svg>';
+    b.onclick = () => map.fitBounds(NE_BOUNDS, { padding: 30, essential: true });
+    this._c.appendChild(b); return this._c;
+  }
+  onRemove() { this._c.remove(); }
+}
+map.addControl(new HomeControl(), 'bottom-right');
+
+const infoDiv = document.getElementById('info'), defaultInfo = infoDiv.innerHTML;
+const placeIndex = new Map();    // displays seen in loaded tiles (used for name search and "near this address")
+let addrMarker = null;
+
+function typeExpr() {
+  const raw = ['downcase', ['to-string', ['coalesce', ['get', typeKey], '']]];
+  const any = (...w) => ['any', ...w.map(x => ['in', x, raw])];
+  return ['case', any('animated', 'musical', 'projection', 'neal'), 'Animated', any('commercial'), 'Commercial',
+          any('flat', 'inflatable', 'various', 'blow', 'laser', 'walk', 'static'), 'Static', 'Unknown'];
+}
+const typeFilter = () => ['in', typeExpr(), ['literal', [...active]]];
+
+function addLayers() {
+  if (!map.getSource(SRC)) map.addSource(SRC, { type: 'vector', url: 'mapbox://' + TILESET });
+  const cls = typeExpr(), color = ['match', cls, ...TYPES.slice(0, -1).flatMap(t => [t.id, t.color]), TYPES[3].color];
+  // emissive strength 1: the basemap's night lighting darkens any layer without it (every light showed up black)
+  map.addLayer({ id: GLOW, type: 'circle', source: SRC, 'source-layer': SRC_LAYER, filter: typeFilter(),   // soft glow under each light
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 8, 10, 13, 15, 22], 'circle-blur': 1, 'circle-opacity': 0.55,
+             'circle-color': color, 'circle-emissive-strength': 1 } });
+  map.addLayer({ id: PTS, type: 'circle', source: SRC, 'source-layer': SRC_LAYER, filter: typeFilter(),
+    layout: { 'circle-sort-key': ['match', cls, 'Commercial', 3, 'Animated', 2, 'Static', 1, 0] },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 3.5, 10, 6, 15, 10],
+             'circle-color': color, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5, 'circle-opacity': 0.95, 'circle-emissive-strength': 1 } });
+  map.addLayer({ id: SEL, type: 'circle', source: SRC, 'source-layer': SRC_LAYER, filter: ['==', ['get', 'x'], ''],
+    layout: { visibility: 'none' },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 8, 10, 11, 15, 16], 'circle-color': 'rgba(0,0,0,0)',
+             'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3, 'circle-emissive-strength': 1 } });
+}
+
+function buildLegend(err) {
+  const list = document.getElementById('legend-list');
+  list.innerHTML = err ? `<div class="legend-err">Data could not be loaded: ${esc(err)}</div>` : '';
+  if (err) return;
+  TYPES.forEach(t => {
+    const l = document.createElement('label'), cb = document.createElement('input'), dot = document.createElement('span');
+    cb.type = 'checkbox'; cb.checked = true; dot.className = 'dot'; dot.style.background = t.color;
+    cb.onchange = () => { cb.checked ? active.add(t.id) : active.delete(t.id); [GLOW, PTS].forEach(id => map.setFilter(id, typeFilter())); };
+    l.append(cb, dot, document.createTextNode(t.label)); list.appendChild(l);
+  });
+}
+
+map.on('load', async () => {
+  let err = null;
+  try {
+    const r = await fetch(`https://api.mapbox.com/v4/${TILESET}.json?secure&access_token=${mapboxgl.accessToken}`);
+    if (!r.ok) throw new Error(`Tileset not available (HTTP ${r.status})`);
+    const vl = (await r.json()).vector_layers || [], lyr = vl.find(l => l.id === SRC_LAYER) || vl[0];
+    if (lyr) { SRC_LAYER = lyr.id; typeKey = Object.keys(lyr.fields || {}).find(n => KEYS.type.some(k => k.toLowerCase() === n.toLowerCase())) || typeKey; }
+  } catch (e) { err = e.message; console.warn(e); }
+  addLayers(); buildLegend(err);
+  // The Studio style has its own one-color copy of the lights; this page draws them by type, so hide the style's copy
+  const st = map.getStyle();
+  st.layers.filter(l => l.source && l.source !== SRC && String((st.sources[l.source] || {}).url || l.source).includes(TILESET))
+    .forEach(l => map.setLayoutProperty(l.id, 'visibility', 'none'));
+  const cam = map.cameraForBounds(NE_BOUNDS, { padding: 30 });
+  if (cam) map.setMinZoom(Math.max(cam.zoom - 1, 0));
+  map.on('mouseenter', PTS, () => map.getCanvas().style.cursor = 'pointer');
+  map.on('mouseleave', PTS, () => map.getCanvas().style.cursor = '');
+  map.on('click', e => {
+    const r = isMobile() ? 16 : 8;   // fingers need a bigger target than a mouse
+    const f = map.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers: [PTS] })[0];
+    f ? selectFeature(f) : deselect();
+  });
+  map.on('idle', () => { clearTimeout(idleT); idleT = setTimeout(collect, 200); });
+  collect(); initSearch();
+  const o = document.getElementById('loading-overlay'); o.classList.add('hidden'); setTimeout(() => o.remove(), 500);
+});
+let idleT = null;
+
+function collect() {
+  if (!map.getLayer(PTS)) return;
+  map.querySourceFeatures(SRC, { sourceLayer: SRC_LAYER }).forEach(f => {
+    const p = f.properties, key = [prop(p, KEYS.addr), prop(p, KEYS.city), prop(p, KEYS.title)].join('|');
+    if (!placeIndex.has(key)) placeIndex.set(key, { props: p, coords: f.geometry.coordinates });
+  });
+}
+
+/* ============ SELECTION + POPUP ============ */
+function deselect() {
+  if (map.getLayer(SEL)) map.setLayoutProperty(SEL, 'visibility', 'none');
+  infoDiv.innerHTML = defaultInfo; infoDiv.classList.remove('active');
+  if (isMobile()) map.easeTo({ padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 300 });
+}
+
+function selectFeature(f) {
+  const p = f.properties, c = f.geometry.coordinates, ak = keyOf(p, KEYS.addr), ck = keyOf(p, KEYS.city);
+  if (ak && ck) {
+    map.setFilter(SEL, ['all', ['==', ['get', ak], String(p[ak])], ['==', ['get', ck], String(p[ck])]]);
+    map.setLayoutProperty(SEL, 'visibility', 'visible');
+  }
+  const pad = isMobile() ? { top: 80, bottom: Math.round(window.innerHeight * 0.62), left: 20, right: 20 } : { top: 0, bottom: 0, left: 0, right: 0 };
+  map.easeTo({ center: c, zoom: Math.max(map.getZoom(), 12), padding: pad, essential: true });
+  if (isMobile()) infoDiv.classList.add('active');
+  showInfo(p, c);
+}
+
+function showInfo(p, c) {
+  const g = k => prop(p, KEYS[k]);
+  const title = g('title'), addr = g('addr'), city = g('city'), state = g('state');
+  const T = TYPES.find(t => t.id === classify(g('type')));
+  const fld = (l, v, x) => v ? `<div class="f${x ? ' hl' : ''}"><div class="lb">${l}</div><div class="v">${v}</div></div>` : '';
+  const sec = (h, b) => b.trim() ? `<div class="sec"><div class="st">${h}</div>${b}</div>` : '';
+
+  const lv = g('live');
+  const live = lv ? (isDate(lv) ? fmtDate(lv) : `<span class="chip bad">${esc(lv)}</span>`) : null;
+  const neal = ['true', 'yes', '1'].includes(String(g('neal')).toLowerCase()) ? '<span class="chip ok">Yes</span>' : null;
+  const place = [city, state].filter(Boolean).join(', ');
+  const lat = g('lat') ?? c[1], lng = g('lng') ?? c[0];
+  const seen = (String(g('last') || '').match(/\b(?:19|20)\d{2}\b/) || [])[0];   // year it was last reported active
+  const stale = seen && +seen < SEASON - 1 ? `<div class="stale">Last reported active in ${seen}: check before you go</div>` : '';
+
+  let web = g('web');
+  if (web) web = String(web).trim(), web = /^https?:\/\//i.test(web) ? web : 'https://' + web;
+  const dest = g('gmaps') || [addr, place].filter(Boolean).join(', ') || (lat != null && lng != null ? `${lat},${lng}` : '');
+  const links = (dest ? `<a class="btn-go" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}" target="_blank" rel="noopener">Directions ↗</a>` : '') +
+    (web ? `<a class="btn-link" href="${esc(web)}" target="_blank" rel="noopener">Website / Facebook ↗</a>` : '');
+
+  const sub = [title ? addr : null, place].filter(Boolean).join(' · ');
+  infoDiv.innerHTML = `
+    <div class="ih"><button id="info-x" aria-label="Close">✕</button>
+      <h2>${esc(title || addr || 'Light display')}</h2>
+      ${sub ? `<div class="badge">${esc(sub)}</div>` : ''}
+      <div class="tchip"><i style="background:${T.color}"></i>${esc(T.label)}</div>${stale}</div>
+    <div class="ib">
+      ${links ? `<div class="sec">${links}</div>` : ''}
+      ${sec('Display Details', fld('Live Date', live, true) + fld('Hours', g('hours') && esc(g('hours'))) + fld('Radio Station', g('radio') && esc(g('radio'))) + fld('NEAL Registered', neal))}
+      ${sec('Notes / Charity', fld('', g('notes') && linkify(g('notes'))))}
+      ${sec('Location', fld('Street Address', addr && esc(addr)) + fld('Town', place && esc(place)))}
+      ${sec('Reporting', fld('Last Reported Active', g('last') && fmtDate(g('last'))) + fld('First Reported', g('first') && fmtDate(g('first'))))}
+    </div>`;
+  document.getElementById('info-x').onclick = deselect;
+  infoDiv.scrollTop = 0;
+}
+
+/* ============ SEARCH ============
+   Any address, town or ZIP in New England is found with the Mapbox geocoder; choosing one zooms there and lists
+   the displays nearby. Typed text also matches display names and streets among the displays already on the map. */
+function initSearch() {
+  const input = document.getElementById('search-input'), clr = document.getElementById('search-clear'), box = document.getElementById('suggestions');
+  let results = [], act = -1, timer = null, reqId = 0, ctl = null, pending = false;
+  const reset = () => { box.innerHTML = ''; box.style.display = 'none'; results = []; act = -1; };
+  const setAct = i => { act = i; [...box.children].forEach((el, n) => el.classList.toggle('active', n === i)); };
+  const clearBox = () => { input.value = ''; clr.style.display = 'none'; reset(); };
+
+  function choose(r) {
+    clearBox(); input.blur();
+    if (r.kind === 'display') { if (addrMarker) { addrMarker.remove(); addrMarker = null; } selectFeature({ properties: r.props, geometry: { coordinates: r.coords } }); }
+    else gotoAddress(r.feature);
+  }
+
+  function draw() {
+    box.innerHTML = ''; box.style.display = 'block'; act = -1;
+    if (!results.length) { box.innerHTML = `<div class="sg-none">${pending ? 'Searching…' : 'No matches found'}</div>`; return; }
+    results.forEach((r, i) => {
+      const d = document.createElement('div'); d.className = 'sg';
+      let label, desc;
+      if (r.kind === 'display') {
+        const t = prop(r.props, KEYS.title), a = prop(r.props, KEYS.addr), ci = prop(r.props, KEYS.city);
+        label = t || a || 'Light display'; desc = [t ? a : null, ci].filter(Boolean).join(', ');
+      } else {
+        const p = r.feature.properties || {};
+        label = p.name || p.full_address || 'Address'; desc = p.place_formatted || '';
+      }
+      d.innerHTML = `<span class="sg-t">${r.kind === 'display' ? 'Light display' : 'Address'}</span><div class="sg-l">${esc(label)}</div>${desc ? `<div class="sg-d">${esc(desc)}</div>` : ''}`;
+      d.onclick = () => choose(r); d.onmouseover = () => setAct(i); box.appendChild(d);
+    });
+  }
+
+  async function geocode(q, id) {
+    if (ctl) ctl.abort();
+    ctl = new AbortController(); pending = true;
+    const c = map.getCenter();
+    const params = new URLSearchParams({ q, country: 'us', types: 'address,place,postcode', autocomplete: 'true', limit: '6',
+      bbox: NE_BOUNDS[0].concat(NE_BOUNDS[1]).join(','), proximity: c.lng + ',' + c.lat, access_token: mapboxgl.accessToken });
+    try {
+      const res = await fetch('https://api.mapbox.com/search/geocode/v6/forward?' + params, { signal: ctl.signal });
+      if (!res.ok) throw new Error('Geocoding failed (' + res.status + ')');
+      const data = await res.json();
+      if (id !== reqId) return;   // a newer search has started
+      (data.features || []).forEach(feature => results.push({ kind: 'address', feature }));
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      console.warn('Address search failed:', e);
+    }
+    if (id === reqId) { pending = false; draw(); }
+  }
+
+  input.addEventListener('input', e => {
+    clearTimeout(timer);
+    const raw = e.target.value.trim(), q = raw.toLowerCase(), id = ++reqId;
+    if (ctl) ctl.abort();
+    clr.style.display = raw ? 'block' : 'none';
+    if (!raw) { pending = false; return reset(); }
+    timer = setTimeout(() => {
+      collect();
+      results = [...placeIndex.values()].filter(r => [KEYS.title, KEYS.addr, KEYS.city].some(k => String(prop(r.props, k) || '').toLowerCase().includes(q)))
+        .slice(0, 3).map(r => ({ kind: 'display', ...r }));
+      pending = raw.length >= 3;
+      draw();
+      if (pending) geocode(raw, id);
+    }, 250);
+  });
+  input.addEventListener('keydown', e => {
+    if (!results.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); setAct(Math.min(act + 1, results.length - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setAct(Math.max(act - 1, 0)); }
+    else if (e.key === 'Enter') { e.preventDefault(); const r = act >= 0 ? results[act] : results[0]; if (r) choose(r); }
+  });
+  clr.addEventListener('click', () => {
+    reqId++; if (ctl) ctl.abort(); pending = false;
+    if (addrMarker) { addrMarker.remove(); addrMarker = null; }
+    clearBox(); input.focus();
+  });
+}
+
+/* Zoom to a geocoded address, mark it, and list the displays within NEAR_MILES (nearest first). */
+async function gotoAddress(feature) {
+  const coords = feature.geometry && feature.geometry.coordinates;
+  if (!coords) return;
+  const p = feature.properties || {}, title = p.name || p.full_address || 'Address', sub = p.place_formatted || '';
+  if (addrMarker) addrMarker.remove();
+  addrMarker = new mapboxgl.Marker({ color: '#9e1b2b' }).setLngLat(coords).addTo(map);
+  if (map.getLayer(SEL)) map.setLayoutProperty(SEL, 'visibility', 'none');
+  const pad = isMobile() ? { top: 80, bottom: Math.round(window.innerHeight * 0.62), left: 20, right: 20 } : { top: 0, bottom: 0, left: 0, right: 0 };
+  map.flyTo({ center: coords, zoom: 12, padding: pad, essential: true });
+  if (isMobile()) infoDiv.classList.add('active');
+  infoDiv.innerHTML = `<div class="ih"><button id="info-x" aria-label="Close">✕</button><h2>${esc(title)}</h2>${sub ? `<div class="badge">${esc(sub)}</div>` : ''}</div><div class="ib"><div class="v">Finding displays nearby…</div></div>`;
+  document.getElementById('info-x').onclick = deselect;
+
+  await new Promise(r => map.once('idle', r));   // let the tiles around the address load
+  collect();
+  const near = [...placeIndex.values()].map(r => ({ r, d: miles(coords, r.coords) })).filter(x => x.d <= NEAR_MILES)
+    .sort((a, b) => a.d - b.d).slice(0, 12);
+  const body = near.length
+    ? near.map((x, i) => {
+        const t = prop(x.r.props, KEYS.title), a = prop(x.r.props, KEYS.addr), ci = prop(x.r.props, KEYS.city);
+        return `<div class="near" data-i="${i}"><div><div class="near-n">${esc(t || a || 'Light display')}</div><div class="near-s">${esc([t ? a : null, ci].filter(Boolean).join(', '))}</div></div><div class="near-d">${x.d < 0.1 ? '<0.1' : x.d.toFixed(1)} mi</div></div>`;
+      }).join('')
+    : `<div class="v">No displays found within ${NEAR_MILES} miles. Zoom out to explore the map.</div>`;
+  infoDiv.innerHTML = `<div class="ih"><button id="info-x" aria-label="Close">✕</button><h2>${esc(title)}</h2>${sub ? `<div class="badge">${esc(sub)}</div>` : ''}</div>
+    <div class="ib"><div class="sec"><div class="st">Displays within ${NEAR_MILES} miles</div>${body}</div></div>`;
+  document.getElementById('info-x').onclick = deselect;
+  infoDiv.querySelectorAll('.near').forEach(el => el.onclick = () => {
+    const r = near[+el.dataset.i].r;
+    selectFeature({ properties: r.props, geometry: { coordinates: r.coords } });
+  });
+}
+
+/* ============ UI ============ */
+const modal = document.getElementById('info-modal'), closeModal = () => modal.classList.remove('visible');
+document.getElementById('info-button').onclick = () => modal.classList.add('visible');
+document.getElementById('info-modal-close').onclick = closeModal;
+document.getElementById('closeInfo').onclick = closeModal;
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); deselect(); } });
+function closeSplash() { const el = document.getElementById('splash-overlay'); el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }
+document.getElementById('splash-enter').onclick = closeSplash;
+document.getElementById('splash-overlay').addEventListener('click', e => { if (e.target.id === 'splash-overlay') closeSplash(); });
+const legBtn = document.getElementById('legend-button'), legPanel = document.getElementById('legend-panel');
+const setLegend = o => { legPanel.classList.toggle('open', o); legBtn.classList.toggle('open', o); legBtn.setAttribute('aria-expanded', String(o)); };
+legBtn.onclick = () => setLegend(!legPanel.classList.contains('open'));
+document.getElementById('legend-close').onclick = () => setLegend(false);
+</script>
+</body>
+</html>
